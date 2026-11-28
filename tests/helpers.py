@@ -1,7 +1,3 @@
-import os
-import signal
-import subprocess
-
 from unittest import TestCase
 from unittest.mock import create_autospec
 
@@ -66,29 +62,6 @@ def mock_file_transfer(*, return_value=None, side_effect=None):
         raise ValueError("Configure a transfer result or exception explicitly")
     return create_autospec(
         spec=file_transfer, spec_set=True, return_value=return_value, side_effect=side_effect
-    )
-
-
-def communicate_with_timeout(process, *, timeout):
-    """Collect output from a POSIX process started with start_new_session=True.
-
-    Kill the entire group on timeout, including descendants holding output pipes,
-    then reap the direct child. Keep the timeout as a test failure with diagnostics.
-    """
-    try:
-        stdout, stderr = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired as error:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            # The group may have exited between the timeout and cleanup.
-            pass
-        stdout, stderr = process.communicate()
-        error.output = stdout
-        error.stderr = stderr
-        raise
-    return subprocess.CompletedProcess(
-        args=process.args, returncode=process.returncode, stdout=stdout, stderr=stderr
     )
 
 

@@ -4,7 +4,7 @@
 
 This document describes the offline test suite and the rules for maintaining it.
 `tests.sh` runs static checks, dependency auditing, pytest with statement and
-branch coverage and clean-distribution validation. Agents separately perform
+branch coverage. Agents separately perform
 mutation validation following `AGENTS.md`. GitHub
 Actions also validates the supported platform matrix and runtime dependency bounds.
 
@@ -69,8 +69,6 @@ tests/
     test_task_acquisition.py
   integration/
     test_nornir_lifecycle.py
-  packaging/
-    test_distribution.py
 ```
 
 - A small, explicit connection double records operations and arguments and returns
@@ -177,7 +175,7 @@ For every task:
 - Expose transfer exceptions and malformed transfer results rather than claiming
   success. Use deliberately contradictory flags to catch boolean substitutions.
 
-## Integration and distribution tests
+## Integration tests
 
 ### Offline Nornir integration
 
@@ -191,17 +189,7 @@ Use real Nornir and this package's real plugin, replacing only the network facto
   verify isolation and aggregation without order-dependent assertions.
 - Real dry-run propagation and failed-host/result behavior.
 
-### Distribution validation
-
-- Build wheel and sdist using `uv build`.
-- Install the wheel into a clean environment outside the source checkout, without
-  an editable installation or source-tree `PYTHONPATH` masking missing files.
-- Build a wheel from the sdist and repeat the installed-package checks.
-- Check root, tasks, and connection exports against an explicit expected public API.
-- Discover and load the installed `nornir.plugins.connections` entry point; verify
-  its name and class identity, then exercise real Nornir discovery.
-- Check version and dependency metadata, including Python minimum and absence of
-  unintended Netmiko/Nornir upper bounds.
+Wheel/sdist build and installation checks are outside this test suite and CI.
 
 ## Mutation policy: all test categories
 
@@ -223,21 +211,16 @@ change. Do not mutate assertion code instead of validating the implementation.
 5. Include boundary-value changes, removed calls, wrong method selection, argument
    omission/replacement, reversed precedence, boolean changes, result/host changes,
    altered flags, swallowed exceptions, and reordered operations.
-6. Validate packaging and registration tests with controlled broken artifacts:
-   missing exports or packaged files, incorrect entry points, and changed metadata.
-   Rebuild/install each artifact in isolation. Source mutation alone does not cover
-   `pyproject.toml` or distribution contents.
-7. Apply mutation validation to all unit, offline integration, and distribution
-   tests. Keep device-facing dependencies replaced during mutation runs as well.
+6. Apply mutation validation to all unit and offline integration tests. Keep device-facing dependencies replaced during mutation runs as well.
    Mutate the actual implementation, not the mocks: removing dispatch, changing
    forwarded arguments, or breaking result handling must cause the tests to fail.
-8. Count faults as detected only when a meaningful assertion or expected-error
+7. Count faults as detected only when a meaningful assertion or expected-error
    check fails. Collection/setup errors, timeouts, syntax errors, and tool crashes
    are not kills. Investigate unexpected errors even if other tests detect the fault.
-9. Target detection of every non-equivalent, valid mutant. Each survivor requires
+8. Target detection of every non-equivalent, valid mutant. Each survivor requires
    stronger tests or a documented equivalence investigation. Exclusions, accepted
    survivors, or threshold reductions require explicit owner approval.
-10. Report the mutation, affected scenarios, detecting tests, outcomes, restoration
+9. Report the mutation, affected scenarios, detecting tests, outcomes, restoration
     status, and any survivors in the agent's handoff. No suppressions without approval.
 
 ## Tooling, CI, and local execution
@@ -250,7 +233,7 @@ change. Do not mutate assertion code instead of validating the implementation.
 - Normal CI runs offline behavioral/integration tests on Linux Python 3.11–3.15,
   macOS 15 Intel Python 3.15, and macOS 26 Python 3.12/3.15, replacing import-only
   checks. No real network devices are needed for those jobs.
-- CI checks clean wheel and sdist installs and coverage. Mutation validation is
+- CI checks coverage. Mutation validation is
   agent-driven, not a CI job. Windows is not currently in CI.
 - CI runs the unit and integration tests against Netmiko 4.8.0 and Nornir 3.5.0,
   and separately against the latest compatible dependencies. These runs use

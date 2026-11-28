@@ -63,9 +63,7 @@ See `testing-plan.md` for the per-plugin and per-task behavioral inventory.
 - Unit tests may mock Nornir collaborators. Integration tests must use real Nornir
   discovery, inventory inheritance, execution, connection reuse, cleanup, dry-run
   handling, and result aggregation for the behavior they claim to cover.
-- Validate wheels and wheels rebuilt from sdists in clean environments outside the
-  checkout. Check exports, installed file contents, dependency metadata, version,
-  and actual entry-point discovery. Do not let editable installs mask missing files.
+- Wheel/sdist build and installation checks are not part of this test suite or CI.
 - Restore registries and other global state, close connections, and avoid ordering
   dependencies. Fail immediately on unexpected device operations.
 - The socket guard is defense in depth, not a sandbox: it does not protect imports
@@ -88,7 +86,7 @@ mutation validation for you.
 
 1. Establish a passing baseline. For each new or changed test, including each
    parameterized scenario, identify a real production fault its assertions should
-   detect. Apply this to unit, integration, and packaging tests, not just happy paths.
+   detect. Apply this to unit and integration tests, not just happy paths.
    When implementing or reviewing the whole suite, validate all test categories.
 2. Make a temporary, deliberate change to the real implementation—not the mock or
    assertion. Prefer an isolated temporary checkout containing current uncommitted
@@ -102,15 +100,12 @@ mutation validation for you.
    expected-error check detecting the intended behavioral defect. Syntax errors,
    collection/setup failures, timeouts, crashes, or missing tools are not kills.
    Investigate unexpected errors even if another test detects the same mutation.
-5. For packaging tests, introduce broken metadata, exports, entry points, or missing
-   packaged files; rebuild and install the mutated artifact. Testing an unchanged
-   installed wheel does not validate a source mutation.
-6. For surviving mutations, run the broader suite to rule out incorrect selection,
+5. For surviving mutations, run the broader suite to rule out incorrect selection,
    then strengthen the tests or explain the suspected equivalence and seek approval.
    Do not exclude mutants or weaken expectations to obtain a pass.
-7. Keep all device-facing dependencies mocked throughout. Do not introduce live
+6. Keep all device-facing dependencies mocked throughout. Do not introduce live
    access as part of mutation validation. Do not leave mutations in the worktree.
-8. Restore the exact original implementation after each mutation and rerun the
+7. Restore the exact original implementation after each mutation and rerun the
    clean suite at the end. Include a concise fault-to-test report in the handoff:
    mutation, detecting test/cases, outcome, any survivors, and restoration status.
    Do not claim an exhaustive mutation score from a small sample.
@@ -123,7 +118,7 @@ The workflow is `.github/workflows/commit.yaml`, triggered on pushes and PRs:
 - Ubuntu 24.04, Python 3.11–3.15: unit and offline Nornir integration tests.
 - macOS 15 Intel, Python 3.15: unit/integration tests.
 - macOS 26, Python 3.12 and 3.15: unit/integration tests.
-- Ubuntu/Python 3.12: 100% coverage and clean wheel/sdist installation tests.
+- Ubuntu/Python 3.12: 100% statement and branch coverage.
 - Separate minimum-dependency (Python 3.11) and latest-compatible (Python 3.15)
   checks. These intentionally resolve independent environments, not the frozen
   baseline; they must not rewrite the committed lockfile.

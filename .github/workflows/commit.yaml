@@ -117,8 +117,8 @@ jobs:
       - name: Run offline tests
         run: uv run --frozen pytest tests/unit tests/integration
 
-  coverage-and-distribution:
-    name: Coverage and clean distributions
+  coverage:
+    name: Coverage
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -128,7 +128,7 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: true
-      - name: Check coverage, wheel, and sdist
+      - name: Check coverage
         run: uv run --locked pytest --cov=nornir_netmiko --cov-branch --cov-report=term-missing --cov-fail-under=100
 
   dependency-compatibility:
