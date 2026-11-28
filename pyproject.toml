@@ -33,6 +33,7 @@ netmiko = "nornir_netmiko.connections:Netmiko"
 dev = [
     "mypy>=1.7.1",
     "pytest>=9.0.3",
+    "pytest-cov>=7.1.0",
     "ruff>=0.16.8",
 ]
 
@@ -72,5 +73,6 @@ warn_return_any = true
 warn_redundant_casts = true
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 pythonpath = ["."]
 filterwarnings = ["ignore::nornir.core.exceptions.ConflictingConfigurationWarning"]
