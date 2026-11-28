@@ -19,9 +19,7 @@ def netmiko_save_config(
     """
     conn = task.host.get_connection(CONNECTION_NAME, task.nornir.config)
     if cmd:
-        result = conn.save_config(
-            cmd=cmd, confirm=confirm, confirm_response=confirm_response
-        )
+        result = conn.save_config(cmd=cmd, confirm=confirm, confirm_response=confirm_response)
     else:
         result = conn.save_config(confirm=confirm, confirm_response=confirm_response)
     return Result(host=task.host, result=result, changed=True)

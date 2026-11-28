@@ -1,33 +1,76 @@
-[tool.poetry]
-name = "nornir_netmiko"
-version = "1.0.1"
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nornir-netmiko"
+version = "1.1.0"
 description = "Netmiko's plugins for Nornir"
-authors = ["Kirk Byers <ktbyers@twb-tech.com>"]
-license = "Apache-2.0"
+authors = [{ name = "Kirk Byers", email = "ktbyers@twb-tech.com" }]
+license = { text = "Apache-2.0" }
 readme = "README.md"
-repository = "https://github.com/ktbyers/nornir_netmiko"
+requires-python = ">=3.11,<4.0"
 classifiers = [
-        "License :: OSI Approved :: Apache Software License",
-        "Programming Language :: Python :: 3.8",
-        "Programming Language :: Python :: 3.9",
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
-        "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+dependencies = [
+    "netmiko>=4.8.0,<5.0.0",
+    "nornir>=3.0.0,<4.0.0",
 ]
 
-[tool.poetry.plugins."nornir.plugins.connections"]
-"netmiko" = "nornir_netmiko.connections:Netmiko"
+[project.urls]
+repository = "https://github.com/ktbyers/nornir_netmiko"
 
-[tool.poetry.dependencies]
-python = "^3.8"
-netmiko = "^4.0.0"
+[project.entry-points."nornir.plugins.connections"]
+netmiko = "nornir_netmiko.connections:Netmiko"
 
-[tool.poetry.dev-dependencies]
-black = "23.11.0"
-mypy = "1.7.1"
-pylama = "8.4.1"
-pytest = "7.4.3"
+[dependency-groups]
+dev = [
+    "mypy>=1.7.1",
+    "pytest>=9.0.3",
+    "ruff>=0.16.8",
+]
 
-[build-system]
-requires = ["poetry>=1.1.8"]
-build-backend = "poetry.masonry.api"
+[tool.uv]
+managed = true
+package = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["nornir_netmiko"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [".git", ".venv", "__pycache__", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "S"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+disallow_any_generics = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+ignore_errors = false
+ignore_missing_imports = true
+strict_optional = true
+warn_unused_configs = true
+warn_unused_ignores = true
+warn_return_any = true
+warn_redundant_casts = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+filterwarnings = ["ignore::nornir.core.exceptions.ConflictingConfigurationWarning"]
