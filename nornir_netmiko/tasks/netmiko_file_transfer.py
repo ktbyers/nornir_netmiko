@@ -4,9 +4,7 @@ from nornir.core.task import Result, Task
 from nornir_netmiko.connections import CONNECTION_NAME
 
 
-def netmiko_file_transfer(
-    task: Task, source_file: str, dest_file: str, **kwargs: Any
-) -> Result:
+def netmiko_file_transfer(task: Task, source_file: str, dest_file: str, **kwargs: Any) -> Result:
     """
     Execute Netmiko file_transfer method
 
@@ -23,13 +21,9 @@ def netmiko_file_transfer(
     """
     net_connect = task.host.get_connection(CONNECTION_NAME, task.nornir.config)
     kwargs.setdefault("direction", "put")
-    scp_result = file_transfer(
-        net_connect, source_file=source_file, dest_file=dest_file, **kwargs
-    )
+    scp_result = file_transfer(net_connect, source_file=source_file, dest_file=dest_file, **kwargs)
     if kwargs.get("disable_md5") is True:
         file_valid = scp_result["file_exists"]
     else:
         file_valid = scp_result["file_exists"] and scp_result["file_verified"]
-    return Result(
-        host=task.host, result=file_valid, changed=scp_result["file_transferred"]
-    )
+    return Result(host=task.host, result=file_valid, changed=scp_result["file_transferred"])

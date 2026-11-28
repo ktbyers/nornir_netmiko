@@ -8,7 +8,7 @@ def netmiko_multiline(
     commands: Sequence[Union[str, List[str]]],
     use_timing: bool = False,
     enable: bool = False,
-    **kwargs: Any
+    **kwargs: Any,
 ) -> Result:
     """
     Execute Netmiko send_multiline method (or send_multiline_timing)

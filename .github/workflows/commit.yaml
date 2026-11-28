@@ -2,49 +2,106 @@
 name: Test nornir_netmiko
 on: [push, pull_request]
 
+env:
+  FORCE_COLOR: 1
+
 jobs:
   linters:
-    name: linters
-    runs-on: ubuntu-latest
-
+    name: Linters
+    runs-on: ubuntu-24.04
     steps:
-      - name: checkout repository
-        uses: actions/checkout@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup python
-        uses: actions/setup-python@v2
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
-          python-version: 3.10.4
+          python-version: "3.12"
+          enable-cache: true
 
-      - name: Install Poetry
-        uses: snok/install-poetry@v1.2.0
-        with:
-          version: 1.3.2
-          virtualenvs-create: true
-          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: uv sync --frozen
 
-      - name: Install the library itself
-        run: poetry install --no-interaction
+      - name: Run ruff check
+        run: uv run --frozen ruff check .
 
-      - name: Inspecting things
-        run: |
-          source .venv/bin/activate
-          echo $PATH
-          pwd
-          which python
-          pip list
-
-      - name: Run black
-        run: |
-          source .venv/bin/activate
-          black --check .
-
-      - name: Run linter
-        run: |
-          source .venv/bin/activate
-          pylama .
+      - name: Run ruff format
+        run: uv run --frozen ruff format --check .
 
       - name: Run mypy
-        run: |
-          source .venv/bin/activate
-          mypy ./nornir_netmiko/
+        run: uv run --frozen mypy ./nornir_netmiko/
+
+      - name: Run uv dependency audit
+        run: uv audit --locked
+
+  tests:
+    name: Tests on Python ${{ matrix.python-version }} (${{ matrix.platform }})
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        platform: [ubuntu-24.04]
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Import package
+        run: uv run --frozen python -c "import nornir_netmiko"
+
+  tests-macos15-intel:
+    name: Tests on Python ${{ matrix.python-version }} (macos-15-intel)
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      matrix:
+        python-version: ["3.15"]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Import package
+        run: uv run --frozen python -c "import nornir_netmiko"
+
+  tests-macos26:
+    name: Tests on Python ${{ matrix.python-version }} (macos-26)
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.15"]
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Import package
+        run: uv run --frozen python -c "import nornir_netmiko"
