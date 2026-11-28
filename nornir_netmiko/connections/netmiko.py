@@ -43,9 +43,7 @@ class Netmiko:
         }
 
         try:
-            parameters[
-                "ssh_config_file"
-            ] = configuration.ssh.config_file  # type: ignore
+            parameters["ssh_config_file"] = configuration.ssh.config_file  # type: ignore
         except AttributeError:
             pass
 

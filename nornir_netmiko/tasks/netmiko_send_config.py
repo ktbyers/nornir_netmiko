@@ -9,7 +9,7 @@ def netmiko_send_config(
     config_file: Optional[str] = None,
     enable: bool = True,
     dry_run: Optional[bool] = None,
-    **kwargs: Any
+    **kwargs: Any,
 ) -> Result:
     """
     Execute Netmiko send_config_set method (or send_config_from_file)

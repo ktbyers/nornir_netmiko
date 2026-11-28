@@ -4,11 +4,7 @@ from nornir_netmiko.connections import CONNECTION_NAME
 
 
 def netmiko_send_command(
-    task: Task,
-    command_string: str,
-    use_timing: bool = False,
-    enable: bool = False,
-    **kwargs: Any
+    task: Task, command_string: str, use_timing: bool = False, enable: bool = False, **kwargs: Any
 ) -> Result:
     """
     Execute Netmiko send_command method (or send_command_timing)
