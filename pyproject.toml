@@ -20,7 +20,7 @@ classifiers = [
 ]
 dependencies = [
     "netmiko>=4.8.0",
-    "nornir>=3.0.0",
+    "nornir>=3.5.0",
 ]
 
 [project.urls]

@@ -592,7 +592,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "netmiko", specifier = ">=4.8.0" },
-    { name = "nornir", specifier = ">=3.0.0" },
+    { name = "nornir", specifier = ">=3.5.0" },
 ]
 
 [package.metadata.requires-dev]
