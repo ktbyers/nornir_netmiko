@@ -19,8 +19,8 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
 ]
 dependencies = [
-    "netmiko>=4.8.0,<5.0.0",
-    "nornir>=3.0.0,<4.0.0",
+    "netmiko>=4.8.0",
+    "nornir>=3.0.0",
 ]
 
 [project.urls]
