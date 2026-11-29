@@ -2,6 +2,9 @@
 name: Test nornir_netmiko
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 env:
   FORCE_COLOR: 1
 
@@ -11,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv and Python 3.12
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -45,6 +50,8 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv and Python ${{ matrix.python-version }}
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -55,8 +62,8 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Import package
-        run: uv run --frozen python -c "import nornir_netmiko"
+      - name: Run offline tests
+        run: uv run --frozen pytest tests/unit tests/integration
 
   tests-macos15-intel:
     name: Tests on Python ${{ matrix.python-version }} (macos-15-intel)
@@ -69,6 +76,8 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv and Python ${{ matrix.python-version }}
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -79,8 +88,8 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Import package
-        run: uv run --frozen python -c "import nornir_netmiko"
+      - name: Run offline tests
+        run: uv run --frozen pytest tests/unit tests/integration
 
   tests-macos26:
     name: Tests on Python ${{ matrix.python-version }} (macos-26)
@@ -93,6 +102,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv and Python ${{ matrix.python-version }}
         uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -103,5 +114,48 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: Import package
-        run: uv run --frozen python -c "import nornir_netmiko"
+      - name: Run offline tests
+        run: uv run --frozen pytest tests/unit tests/integration
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Check coverage
+        run: uv run --locked pytest --cov=nornir_netmiko --cov-branch --cov-report=term-missing --cov-fail-under=100
+
+  dependency-compatibility:
+    name: ${{ matrix.dependencies }} dependencies on Python ${{ matrix.python-version }}
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - dependencies: Minimum
+            python-version: "3.11"
+          - dependencies: Latest
+            python-version: "3.15"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Test the declared minimum versions
+        if: matrix.dependencies == 'Minimum'
+        run: >
+          uv run --no-project --with-editable . --with 'pytest>=9.0.3'
+          --with 'netmiko==4.8.0' --with 'nornir==3.5.0' pytest tests/unit tests/integration
+      - name: Test the latest compatible versions
+        if: matrix.dependencies == 'Latest'
+        run: >
+          uv run --no-project --refresh --with-editable . --with 'pytest>=9.0.3'
+          pytest tests/unit tests/integration

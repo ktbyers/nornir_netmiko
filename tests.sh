@@ -15,5 +15,7 @@ uv run --frozen mypy ./nornir_netmiko/
 echo -e "\nRunning uv dependency audit..."
 uv audit --locked
 
-echo -e "\nRunning package import smoke check..."
-uv run --frozen python -c "import nornir_netmiko"
+echo -e "\nRunning offline tests and coverage..."
+uv run --locked pytest --cov=nornir_netmiko --cov-branch --cov-report=term-missing --cov-fail-under=100
+
+# AI agents must also perform mutation validation as described in AGENTS.md.
