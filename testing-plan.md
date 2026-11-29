@@ -3,16 +3,22 @@
 ## Scope and status
 
 This document describes the offline test suite and the rules for maintaining it.
-`tests.sh` runs static checks, dependency auditing, pytest with statement and
-branch coverage. Agents separately perform
-mutation validation following `AGENTS.md`. GitHub
-Actions also validates the supported platform matrix and runtime dependency bounds.
+`tests.sh` runs static checks, dependency auditing, and pytest with statement and
+branch coverage. Agents separately perform mutation validation following
+`AGENTS.md`. GitHub Actions defines checks for the supported platform matrix and
+minimum/latest-compatible runtime dependencies.
+
+The behavioral inventory below describes the implemented test cases, not proof
+that every possible input or driver is supported. Testing and mutation rules are
+ongoing requirements; they do not imply that every possible mutation has been run.
 
 Supported Python versions are 3.11–3.15. Runtime dependency minimums are Netmiko
 4.8.0 and Nornir 3.5.0, without upper bounds.
 
-All tests are offline. Live-device testing is out of scope, including mutation
-runs; no device access or real credentials are required.
+All behavioral tests run without live devices. No device access or real credentials
+are required, including for mutation validation. The socket guard is defense in
+depth, not a network sandbox; dependency installation and auditing can access
+package registries and vulnerability services.
 
 ## Non-negotiable principles
 
@@ -59,7 +65,10 @@ Test layout:
 ```text
 tests/
   conftest.py
+  helpers.py
   unit/
+    test_boundary_mocks.py
+    test_mock_driver.py
     test_connection.py
     test_commit.py
     test_file_transfer.py
@@ -71,11 +80,17 @@ tests/
     test_nornir_lifecycle.py
 ```
 
-- A small, explicit connection double records operations and arguments and returns
-  distinct sentinel values. Unexpected operations fail immediately. Avoid loose
-  mocks that invent arbitrary attributes or silently accept incorrect signatures.
-- Prefer real Netmiko method signatures/specs when validating boundary calls.
-  Doubles must not duplicate the dispatch or parameter-merging logic under test.
+- `MockNetmikoDriver` in `tests/helpers.py` wraps an autospecced `BaseConnection`,
+  checking expected call order, arguments, return values, and exceptions. Unknown
+  and unconfigured methods fail. Commit-option tests use a `JuniperSSH` spec because
+  the base class's `commit()` signature does not accept those options.
+- `mock_connect_handler` returns a mock driver or a configured result/error.
+  ConnectHandler's permissive signature still requires exact argument assertions.
+  `mock_file_transfer` enforces the real function signature and requires an explicit
+  result or side effect. Both replace dependencies at this package's lookup sites.
+- Helper tests verify method/signature rejection, call recording, output identity,
+  and configured errors. Autospec checks signatures, not types or real device behavior;
+  `**kwargs` remains permissive. Doubles must not duplicate the logic under test.
 - Unit tests may invoke real task functions with mocked Nornir collaborators.
   Assert the real function's results and interactions, not just mock setup.
 - Integration tests build minimal real Nornir inventories and execute tasks through
@@ -111,7 +126,8 @@ For every task:
   Unit tests may mock acquisition; integration tests exercise real Nornir connection
   management with device-facing dependencies replaced.
 - Associate results with the correct host and preserve the delegated output.
-- Verify default and explicit arguments and reject unexpected boundary calls.
+- Verify the defaults and explicit options exercised by each task's tests, and
+  reject unexpected boundary calls.
 - Check exceptions from connection acquisition and delegated operations. A failed
   operation must not become a successful `Result` or trigger later operations.
 - Assert changed flags: command and multiline tasks remain unchanged; successful
@@ -122,15 +138,19 @@ For every task:
 - Exercise timing/non-timing selection crossed with enable on/off, including
   defaults. Assert enable happens before sending, exactly once when requested.
 - Forward command and keyword arguments unchanged; never call the alternate method.
-- Preserve both text and structured parser results, including empty results.
-- On enable failure, do not send a command; on send failure, expose the error.
+- Preserve a text result and a structured list-of-dictionaries result. Empty command
+  results are not currently a separate test case.
+- On enable failure, do not send a command; on non-timing send failure, expose the
+  error. Timing-method failures are not separately parameterized.
 
 ### `netmiko_multiline`
 
-- Cover the same timing and enable matrix as command execution.
+- Cover timing/non-timing dispatch with enable requested or left at its false
+  default, as for command execution. Explicit false overrides are not separate cases.
 - Forward string sequences and nested command/response lists without flattening
   or modification. Include empty input to verify delegation, not invented policy.
-- Preserve output and verify ordering and failure behavior.
+- Preserve output (including empty strings), verify ordering, and exercise enable
+  and non-timing send failures.
 
 ### `netmiko_send_config`
 
@@ -148,7 +168,8 @@ For every task:
 
 ### `netmiko_commit`
 
-- Forward all commit options and preserve the returned output.
+- Forward the tested `comment` and `confirm` commit options using the Juniper spec,
+  and preserve the returned output.
 - Assert order: commit, check configuration mode, and conditionally exit mode.
 - Cover both mode states, including no exit call when already outside config mode.
 - Expose failures at each stage; do not continue after a failed stage.
@@ -198,8 +219,10 @@ change. Do not mutate assertion code instead of validating the implementation.
 
 1. The AI agent performs temporary mutations directly as part of testing, following
    `AGENTS.md`. There is no repository mutation runner, catalog, or mutation CI job.
-2. Establish a passing baseline before mutation. Mutate all owned executable
-   modules, including connection handling, every task, and public exports.
+2. Establish a passing baseline before mutation. For new or changed tests, validate
+   each scenario against a meaningful fault; when reviewing the whole suite, cover
+   all test categories. Use temporary copies containing current work, preserve
+   unrelated edits, and never leave mutations in the worktree.
 3. Every behavioral test or parameterized scenario must have a documented fault
    it is intended to detect. Maintain a test-to-fault mapping in the mutation
    report; do not mistake one aggregate mutation score for proof of every test's
@@ -211,9 +234,11 @@ change. Do not mutate assertion code instead of validating the implementation.
 5. Include boundary-value changes, removed calls, wrong method selection, argument
    omission/replacement, reversed precedence, boolean changes, result/host changes,
    altered flags, swallowed exceptions, and reordered operations.
-6. Apply mutation validation to all unit and offline integration tests. Keep device-facing dependencies replaced during mutation runs as well.
-   Mutate the actual implementation, not the mocks: removing dispatch, changing
-   forwarded arguments, or breaking result handling must cause the tests to fail.
+6. Apply mutation validation to unit and offline integration tests, keeping
+   device-facing dependencies replaced. Mutate the actual subject under test:
+   task/plugin code for behavior tests, or the helper implementation when the
+   helper itself is being tested. Never mutate assertions or configure a mock to
+   manufacture a failure in place of changing the subject's behavior.
 7. Count faults as detected only when a meaningful assertion or expected-error
    check fails. Collection/setup errors, timeouts, syntax errors, and tool crashes
    are not kills. Investigate unexpected errors even if other tests detect the fault.
@@ -221,7 +246,7 @@ change. Do not mutate assertion code instead of validating the implementation.
    stronger tests or a documented equivalence investigation. Exclusions, accepted
    survivors, or threshold reductions require explicit owner approval.
 9. Report the mutation, affected scenarios, detecting tests, outcomes, restoration
-    status, and any survivors in the agent's handoff. No suppressions without approval.
+   status, and any survivors in the agent's handoff. No suppressions without approval.
 
 ## Tooling, CI, and local execution
 
@@ -230,15 +255,15 @@ change. Do not mutate assertion code instead of validating the implementation.
   active without disabling Ruff S101.
 - `tests.sh` and the coverage CI job require 100% statement and branch coverage
   of the package. Any unreachable path requires review, not a coverage exclusion.
-- Normal CI runs offline behavioral/integration tests on Linux Python 3.11–3.15,
-  macOS 15 Intel Python 3.15, and macOS 26 Python 3.12/3.15, replacing import-only
-  checks. No real network devices are needed for those jobs.
-- CI checks coverage. Mutation validation is
-  agent-driven, not a CI job. Windows is not currently in CI.
+- CI is configured to run unit/integration tests on Ubuntu 24.04 Python 3.11–3.15,
+  macOS 15 Intel Python 3.15, and macOS 26 Python 3.12/3.15. No real network devices
+  are needed. The Ubuntu/Python 3.12 coverage job requires 100% package coverage.
+- Mutation validation is agent-driven, not a CI job. Windows is not currently in CI.
 - CI runs the unit and integration tests against Netmiko 4.8.0 and Nornir 3.5.0,
   and separately against the latest compatible dependencies. These runs use
   isolated environments and do not write to `uv.lock`.
-- Preserve the SHA-pinned action policy. Install coverage tools through
+- Actions are SHA-pinned; the workflow sets `contents: read` and disables checkout
+  credential persistence. Preserve these settings. Install coverage tools through
   declared development dependencies and the lockfile, not unmanaged global tools.
 
 ## Run locally

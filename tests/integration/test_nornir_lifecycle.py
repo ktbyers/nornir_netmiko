@@ -4,7 +4,8 @@ import pytest
 from nornir import InitNornir
 from nornir.core.plugins.connections import ConnectionPluginRegister
 
-from nornir_netmiko.connections import Netmiko, netmiko as connection_module
+from nornir_netmiko.connections import Netmiko
+from nornir_netmiko.connections import netmiko as connection_module
 from nornir_netmiko.tasks import netmiko_send_command, netmiko_send_config
 from tests.helpers import MockNetmikoDriver, check, mock_connect_handler
 
@@ -53,6 +54,7 @@ west:
 
 
 def test_discovery_inheritance_reuse_failures_and_cleanup(nornir_inventory, monkeypatch):
+    """Exercise real Nornir discovery, inventory inheritance, reuse, failed-host tracking, and cleanup."""
     error = OSError("west failed")
     east = MockNetmikoDriver(
         ("send_command", ("show status",), {}, "east output"),
@@ -113,6 +115,7 @@ def test_discovery_inheritance_reuse_failures_and_cleanup(nornir_inventory, monk
     ],
 )
 def test_nornir_dry_run(nornir_inventory, monkeypatch, global_dry_run, override, expected_failure):
+    """Honor global and task dry-run settings, rejecting effective dry runs before configuration."""
     commands = ["description test"]
     steps = (
         []

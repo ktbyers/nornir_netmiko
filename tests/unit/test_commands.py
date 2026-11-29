@@ -18,6 +18,7 @@ COMMAND_CASES = [
 @pytest.mark.parametrize("timing", [False, True], ids=["prompt", "timing"])
 @pytest.mark.parametrize("enable", [False, True], ids=["no-enable", "enable"])
 def test_command_dispatch(task_for, run, commands, method, output, timing, enable):
+    """Select the command method, optionally enable first, and preserve arguments and output."""
     timing_options = {"use_timing": True} if timing else {}
     enable_options = {"enable": True} if enable else {}
     selected = f"{method}_timing" if timing else method
@@ -46,6 +47,7 @@ def test_command_dispatch(task_for, run, commands, method, output, timing, enabl
 )
 @pytest.mark.parametrize("stage", ["enable", "send"])
 def test_command_failure_stops_dispatch(task_for, run, command_args, method, stage):
+    """Propagate enable or send failures without performing subsequent operations."""
     error = OSError("device operation failed")
     if stage == "enable":
         steps = [("enable", (), {}, error)]

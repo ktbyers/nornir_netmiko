@@ -1,7 +1,8 @@
 import pytest
 from nornir.core.configuration import Config, SSHConfig
 
-from nornir_netmiko.connections import Netmiko, netmiko as connection_module
+from nornir_netmiko.connections import Netmiko
+from nornir_netmiko.connections import netmiko as connection_module
 from tests.helpers import MockNetmikoDriver, check, mock_connect_handler
 
 BASE = {
@@ -37,6 +38,7 @@ def open_plugin(plugin, *, platform=None, extras=None, configuration=None):
     ],
 )
 def test_platform_mapping(monkeypatch, platform, device_type):
+    """Map platform aliases and store the exact connection returned by the factory."""
     connection = MockNetmikoDriver()
     factory = mock_connect_handler(return_value=connection)
     monkeypatch.setattr(connection_module, "ConnectHandler", factory)
@@ -50,6 +52,7 @@ def test_platform_mapping(monkeypatch, platform, device_type):
 
 @pytest.mark.parametrize("extras", [None, {}], ids=["absent", "empty"])
 def test_none_parameters_and_missing_ssh(monkeypatch, extras):
+    """Forward None connection fields and omit unavailable platform and SSH settings."""
     factory = mock_connect_handler()
     monkeypatch.setattr(connection_module, "ConnectHandler", factory)
     configuration = Config()
@@ -69,6 +72,7 @@ def test_none_parameters_and_missing_ssh(monkeypatch, extras):
 
 
 def test_ssh_configuration(monkeypatch):
+    """Forward the SSH configuration filename to ConnectHandler."""
     factory = mock_connect_handler()
     monkeypatch.setattr(connection_module, "ConnectHandler", factory)
     open_plugin(Netmiko(), configuration=Config(ssh=SSHConfig(config_file="ssh.conf")))
@@ -76,6 +80,7 @@ def test_ssh_configuration(monkeypatch):
 
 
 def test_extras_win_without_mutating_inputs(monkeypatch):
+    """Let extras override connection settings without modifying the caller's dictionary."""
     factory = mock_connect_handler()
     monkeypatch.setattr(connection_module, "ConnectHandler", factory)
     extras = {
@@ -99,6 +104,7 @@ def test_extras_win_without_mutating_inputs(monkeypatch):
 
 
 def test_open_propagates_factory_failure(monkeypatch):
+    """Propagate the factory's exception without assigning a connection."""
     error = OSError("connection failed")
     factory = mock_connect_handler(side_effect=error)
     monkeypatch.setattr(connection_module, "ConnectHandler", factory)
@@ -113,6 +119,7 @@ def test_open_propagates_factory_failure(monkeypatch):
 
 @pytest.mark.parametrize("fail", [False, True], ids=["ok", "error"])
 def test_close_disconnects(monkeypatch, fail):
+    """Disconnect once and propagate any disconnect error unchanged."""
     error = OSError("disconnect failed") if fail else None
     connection = MockNetmikoDriver(("disconnect", (), {}, error))
     monkeypatch.setattr(

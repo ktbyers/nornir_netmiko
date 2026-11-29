@@ -37,6 +37,7 @@ from tests.helpers import MockNetmikoDriver, check, verify_result
 )
 @pytest.mark.parametrize("enable", [None, True, False], ids=["default", "enable", "no-enable"])
 def test_config_dispatch(task_for, inputs, method, expected, enable):
+    """Select command-list or file configuration with correct precedence, enable behavior, and output."""
     output = object()
     kwargs = {} if enable is None else {"enable": enable}
     steps = [] if enable is False else [("enable", (), {}, None)]
@@ -57,6 +58,7 @@ def test_config_dispatch(task_for, inputs, method, expected, enable):
     ids=["missing", "empty-list", "empty-file"],
 )
 def test_config_rejects_no_input(task_for, inputs):
+    """Reject missing or empty configuration inputs after the current enable step."""
     connection = MockNetmikoDriver(("enable", (), {}, None))
     task = task_for(connection)
     task.is_dry_run = Mock(return_value=False)
@@ -67,6 +69,7 @@ def test_config_rejects_no_input(task_for, inputs):
 
 @pytest.mark.parametrize("stage", ["enable", "commands", "file"])
 def test_config_failure_stops_dispatch(task_for, stage):
+    """Propagate enable or configuration failures without continuing execution."""
     error = OSError("config operation failed")
     inputs = (
         {"config_file": "config.txt"}

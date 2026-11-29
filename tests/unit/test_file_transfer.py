@@ -17,6 +17,7 @@ transfer_module = import_module("nornir_netmiko.tasks.netmiko_file_transfer")
 def test_transfer_result(
     task_for, monkeypatch, tmp_path, exists, verified, transferred, disable_md5
 ):
+    """Forward transfer options and derive validity and changed flags from the transfer outcome."""
     source = tmp_path / "device.cfg"
     source.write_text("sample config\n", encoding="utf-8")
     connection = MockNetmikoDriver()
@@ -49,6 +50,7 @@ def test_transfer_result(
 
 @pytest.mark.parametrize("direction", ["get", "put"])
 def test_explicit_direction(task_for, monkeypatch, direction):
+    """Preserve explicit get/put directions rather than overwriting them with the default."""
     connection = MockNetmikoDriver()
     task = task_for(connection)
     transfer = mock_file_transfer(
@@ -66,6 +68,7 @@ def test_explicit_direction(task_for, monkeypatch, direction):
 
 @pytest.mark.parametrize("missing", ["file_exists", "file_verified", "file_transferred"])
 def test_malformed_transfer_result_fails(task_for, monkeypatch, missing):
+    """Raise KeyError when a required transfer-result field is missing."""
     response = {"file_exists": True, "file_verified": True, "file_transferred": True}
     del response[missing]
     monkeypatch.setattr(transfer_module, "file_transfer", mock_file_transfer(return_value=response))
@@ -75,6 +78,7 @@ def test_malformed_transfer_result_fails(task_for, monkeypatch, missing):
 
 
 def test_transfer_failure(task_for, monkeypatch):
+    """Propagate the transfer dependency's exception unchanged."""
     error = OSError("transfer failed")
     monkeypatch.setattr(transfer_module, "file_transfer", mock_file_transfer(side_effect=error))
     with pytest.raises(OSError) as caught:

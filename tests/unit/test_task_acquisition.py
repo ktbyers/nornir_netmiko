@@ -25,6 +25,7 @@ from tests.helpers import check
     ],
 )
 def test_task_propagates_acquisition_failure(task_for, run, kwargs):
+    """Each task requests the netmiko connection and propagates acquisition failures unchanged."""
     error = OSError("acquisition failed")
     task = task_for(None)
     task.host.get_connection.side_effect = error

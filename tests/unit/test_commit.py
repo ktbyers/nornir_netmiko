@@ -7,6 +7,7 @@ from tests.helpers import MockNetmikoDriver, check, verify_result
 
 @pytest.mark.parametrize("in_config", [False, True], ids=["normal-mode", "config-mode"])
 def test_commit_cleanup(task_for, in_config):
+    """Forward commit options, exit config mode only when needed, and mark the result changed."""
     output = object()
     options = {"comment": "test commit", "confirm": True}
     steps = [("commit", (), options, output), ("check_config_mode", (), {}, in_config)]
@@ -23,6 +24,7 @@ def test_commit_cleanup(task_for, in_config):
 
 @pytest.mark.parametrize("operation", ["commit", "check_config_mode", "exit_config_mode"])
 def test_commit_failure_stops_cleanup(task_for, operation):
+    """Propagate failures at each commit/cleanup stage and stop subsequent operations."""
     error = OSError(f"{operation} failed")
     steps = []
     for method, outcome in [
