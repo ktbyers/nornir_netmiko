@@ -8,6 +8,13 @@ Netmiko Plugins for [Nornir](https://github.com/nornir-automation/nornir)
 pip install nornir_netmiko
 ```
 
+## Development
+
+Run `./tests.sh` with uv to check formatting, lint, types, dependencies, offline
+behavior and coverage. AI agents must additionally perform mutation
+validation as described in [AGENTS.md](AGENTS.md). See
+[the testing plan](testing-plan.md) for behavioral coverage details. No network devices are needed.
+
 ## Plugins
 
 ### Connections
